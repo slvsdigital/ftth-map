@@ -575,7 +575,8 @@ function render(){
       L.polyline(ll,{weight:26,opacity:0}).addTo(lineLayer).on('click',e=>{L.DomEvent.stop(e);onLine(n,e.latlng);});return;}
     const lc=on?'#ffd600':(n.cores&&wk(n).length?coreCol(wk(n)[0]):(c&&c.pin==null?'#90a4ae':'#00b8d4'));
     const ln=L.polyline(ll,{color:lc,weight:on?6:4,opacity:.95,interactive:false}).addTo(lineLayer);
-    const tt=[];if(S.set.showCable&&n.cores)tt.push(n.cores+'F'+(wk(n).length?' ('+wk(n).length+'W'+(bad(n).length?' '+bad(n).length+'✗':'')+')':(bad(n).length?' ('+bad(n).length+'✗)':'')));if(S.set.showLen&&c)tt.push(fmtD(c.seg)+(n.len!=null?'*':''));
+    const sameRun=p.type==='pole'&&p.cores===n.cores&&JSON.stringify(wk(p))===JSON.stringify(wk(n))&&JSON.stringify(bad(p))===JSON.stringify(bad(n));
+    const tt=[];if(S.set.showCable&&n.cores&&!sameRun)tt.push(n.cores+'F'+(wk(n).length?' ('+wk(n).length+'W'+(bad(n).length?' '+bad(n).length+'✗':'')+')':(bad(n).length?' ('+bad(n).length+'✗)':'')));if(S.set.showLen&&c)tt.push(fmtD(c.seg)+(n.len!=null?'*':''));
     if(tt.length)ln.bindTooltip(tt.join(' · '),{permanent:true,direction:'center',className:'llbl'});
     L.polyline(ll,{weight:26,opacity:0}).addTo(lineLayer).on('click',e=>{L.DomEvent.stop(e);onLine(n,e.latlng);});
   });
@@ -1247,7 +1248,7 @@ function drawer(){
    <div class="ditem" id="dSet"><span class="ic">⚙</span><span class="tx">Settings</span></div>
    ${IS_WEB&&!IS_STANDALONE?'<div class="ditem" id="dInst"><span class="ic">📲</span><span class="tx">Install on Home Screen<small>iPhone / iPad</small></span></div>':''}
    <div class="ditem" id="dHelp"><span class="ic">❓</span><span class="tx">Help</span></div>
-   <div class="ditem" id="dAbout"><span class="ic">ⓘ</span><span class="tx">About<small>SLVS FTTH Map 3.5</small></span></div>`;
+   <div class="ditem" id="dAbout"><span class="ic">ⓘ</span><span class="tx">About<small>SLVS FTTH Map 3.7</small></span></div>`;
   $('drawer').classList.add('show');$('scrim').classList.add('show');
   const go=f=>()=>{closeDrawer();f();};
   $('dBk').onclick=go(backupMenu);$('dLast').onclick=go(backupMenu);
@@ -1258,7 +1259,7 @@ function drawer(){
   document.querySelectorAll('[data-fr]').forEach(c=>c.onclick=()=>folderMenu(c.dataset.fr));
   $('dAddF').onclick=()=>folderName_dlg(null);
   $('dSum').onclick=go(summaryPage);$('dChart').onclick=go(chart);$('dCore').onclick=go(coreChart);$('dSet').onclick=go(settingsPage);if($('dInst'))$('dInst').onclick=go(()=>installGuide(true));$('dLic').onclick=go(licencePage);$('dHelp').onclick=go(help);
-  $('dAbout').onclick=go(()=>modal(`<h3>SLVS FTTH Map</h3><p>Version 3.5</p><p class="muted">FTTH route mapping with GPS, fiber distance, FBT coupler / PLC splitter power budget and fiber-cut joints.</p><p class="muted">${IS_PLAY()?'Support: '+SELLER.mail:'Licence &amp; support: WhatsApp '+SELLER.waTxt+' · '+SELLER.mail}</p><p class="muted">Maps © OpenStreetMap contributors, imagery © Esri.</p><div class="mfoot"><button data-close>OK</button></div>`));
+  $('dAbout').onclick=go(()=>modal(`<h3>SLVS FTTH Map</h3><p>Version 3.7</p><p class="muted">FTTH route mapping with GPS, fiber distance, FBT coupler / PLC splitter power budget and fiber-cut joints.</p><p class="muted">${IS_PLAY()?'Support: '+SELLER.mail:'Licence &amp; support: WhatsApp '+SELLER.waTxt+' · '+SELLER.mail}</p><p class="muted">Maps © OpenStreetMap contributors, imagery © Esri.</p><div class="mfoot"><button data-close>OK</button></div>`));
 }
 function closeDrawer(){$('drawer').classList.remove('show');$('scrim').classList.remove('show');}
 $('scrim').onclick=closeDrawer;
@@ -1331,7 +1332,7 @@ function recordStep(){
   if(gps.acc>S.set.recAcc)return;
   if(!recLast){recLast={lat:gps.lat,lng:gps.lng};return;}
   const d=hav(recLast,gps);
-  if(d>=S.set.recInt){if(!addNode('pole',gps.lat,gps.lng,{quiet:true}))return;recDist+=d;recCount++;recLast={lat:gps.lat,lng:gps.lng};}
+  if(d>=S.set.recInt){const nn=addNode('pole',gps.lat,gps.lng,{quiet:true,extra:recExtra()});if(!nn)return;if(recCable&&!recCable.cores){delete nn.cores;delete nn.work;delete nn.bad;}recDist+=d;recCount++;recLast={lat:gps.lat,lng:gps.lng};}
 }
 function toggleRec(){
   if(rec){rec=false;$('xRec').classList.remove('rec');toast('Recording stopped · '+recCount+' points · '+fmtD(recDist));render();return;}
@@ -1340,10 +1341,34 @@ function toggleRec(){
     $('rS1').onclick=()=>{closeModal();startGps(p=>{if(addNode('olt',p.lat,p.lng,{parent:null}))toggleRec();});};
     $('rS3').onclick=()=>{closeModal();startGps(p=>{if(addNode('sw',p.lat,p.lng,{parent:null}))toggleRec();});};
     $('rS2').onclick=()=>{closeModal();startGps(p=>{if(addNode('pole',p.lat,p.lng,{parent:null}))toggleRec();});};return;}
-  startGps();rec=true;follow=true;$('bLoc').classList.add('on');recDist=0;recCount=0;
-  const s=R.by[sel];recLast=s?{lat:s.lat,lng:s.lng}:null;$('xRec').classList.add('rec');
-  toast('Recording – walk along the cable. A point is added every '+S.set.recInt+' m.');
+  recCableDlg();
 }
+/* Ask which cable is being laid before recording; every recorded point gets it. */
+let recCable=null;
+function recCableDlg(){
+  const s0=R.by[sel];
+  const st={cores:(S.set.lastRecCable&&S.set.lastRecCable.cores!==undefined)?S.set.lastRecCable.cores:(s0&&s0.cores)||S.set.defCores||0,
+            work:(S.set.lastRecCable&&S.set.lastRecCable.work)||(s0?wk(s0):[]),bad:[]};
+  const draw=()=>{
+    modal(`<h3>⏺ Walk &amp; record</h3><p class="muted">From <b style="color:#fff">${esc(s0?s0.name:'')}</b>. Which cable are you laying? Every point on this walk gets it.</p>
+     <label class="f">Cable</label><div class="seg"><button data-rc="0" class="${!st.cores?'on':''}">None</button>${CORES.map(x=>`<button data-rc="${x}" class="${st.cores===x?'on':''}">${x}F</button>`).join('')}</div>
+     ${st.cores?`<label class="f">Working cores – <span id="rcN">${stCount(st,st.cores)}</span></label>${coreList(st.cores,st,'data-rk')}`:''}
+     <label class="f">Add a point every</label><select id="rcInt">${[10,20,30,40,50].map(v=>`<option value="${v}"${S.set.recInt==v?' selected':''}>${v} m</option>`).join('')}</select>
+     <div class="mfoot"><button data-close>CANCEL</button><button id="rcGo" style="color:var(--acc)">START RECORDING</button></div>`);
+    document.querySelectorAll('[data-rc]').forEach(b=>b.onclick=()=>{st.cores=+b.dataset.rc;st.work=st.work.filter(i=>i<st.cores);if(st.cores&&!st.work.length)st.work=[0];draw();});
+    bindCoreList('data-rk',st,()=>{$('rcN').innerHTML=stCount(st,st.cores);});
+    $('rcGo').onclick=()=>{
+      S.set.recInt=+$('rcInt').value;
+      recCable=st.cores?{cores:st.cores,work:(st.work||[]).slice(),bad:(st.bad||[]).slice()}:{cores:0};
+      S.set.lastRecCable={cores:st.cores,work:(st.work||[]).slice()};save();closeModal();
+      startGps();rec=true;follow=true;$('bLoc').classList.add('on');recDist=0;recCount=0;
+      const s=R.by[sel];recLast=s?{lat:s.lat,lng:s.lng}:null;$('xRec').classList.add('rec');
+      toast('Recording '+(st.cores?st.cores+'F cable':'')+' – a point every '+S.set.recInt+' m');
+    };
+  };
+  draw();
+}
+function recExtra(){if(!recCable)return {};if(!recCable.cores)return {cores:undefined,work:undefined,bad:undefined};return {cores:recCable.cores,work:recCable.work.slice(),bad:recCable.bad.slice()};}
 window.cutAtGps=function(){
   startGps(p=>{
     let best=null;S.nodes.forEach(n=>{if(!n.parent||!R.by[n.parent])return;const q=proj(p,R.by[n.parent],n),d=hav(p,q);if(!best||d<best.d)best={n,d};});
