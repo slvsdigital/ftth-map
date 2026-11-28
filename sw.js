@@ -1,6 +1,6 @@
 /* SLVS FTTH Map – offline support. App files: network first (updates arrive), cache when offline.
    Map library: cache first. Map tiles: cache first, keeps the most recent 3000 tiles. */
-const V = 'slvs-ftth-v35b';
+const V = 'slvs-ftth-v37';
 const APP = ['./', 'index.html', 'manifest.webmanifest', 'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png'];
 const LIBS = ['https://unpkg.com/leaflet@1.9.4/dist/leaflet.css', 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.js'];
 self.addEventListener('install', e => {
