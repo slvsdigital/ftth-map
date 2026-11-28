@@ -1,0 +1,16 @@
+{
+  "name": "SLVS FTTH Map",
+  "short_name": "SLVS FTTH",
+  "description": "FTTH fiber route mapping with GPS, power budget, core colours and fault joints.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#202124",
+  "theme_color": "#202124",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
